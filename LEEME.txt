@@ -1,0 +1,4 @@
+1. Crea un repositorio en GitHub y sube TODO el contenido de esta carpeta (incluida .github).
+2. Ve a la pestaña Actions > "Construir APK" > espera ~5 min.
+3. Entra a la ejecución terminada y descarga "caldos-apk" (zip con app-debug.apk).
+4. Instala el APK en el celular (permite "instalar apps desconocidas").

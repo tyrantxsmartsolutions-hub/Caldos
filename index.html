@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Caldos – Control del negocio</title>
+<meta name="claude:search" content="App de gestión para un negocio de caldos en Guatemala. Permite controlar inventario con fechas de vencimiento, recetas con costo y rentabilidad, ventas con pago y vuelto, reportes diarios, mensuales y anuales, envío por correo y un semáforo de rentabilidad. Parecido a un punto de venta (POS) simple.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fff8f0;--card:#fff;--tx:#2b2118;--mu:#7a6a5c;--ac:#d9480f;--bd:#ead9c6;--g:#2f9e44;--y:#f08c00;--r:#e03131}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1410;--card:#2a211a;--tx:#f5ebe0;--mu:#b5a48f;--bd:#4a3a2c;--ac:#ff8a4c}}
+:root[data-theme="dark"]{--bg:#1a1410;--card:#2a211a;--tx:#f5ebe0;--mu:#b5a48f;--bd:#4a3a2c;--ac:#ff8a4c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif;padding-bottom:70px}
+header{padding:14px 16px;font-weight:700;font-size:20px}
+main{padding:0 12px;max-width:640px;margin:auto}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h3{margin:0 0 8px;font-size:16px}
+input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);width:100%;margin:3px 0}
+button{background:var(--ac);color:#fff;border:0;font-weight:600}button.s{background:var(--bd);color:var(--tx);width:auto;padding:6px 10px}
+.r{display:flex;gap:6px}.r>*{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{background:none;color:var(--mu);border-radius:0;margin:0;font-size:13px}nav button.on{color:var(--ac);border-top:3px solid var(--ac)}
+.li{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--bd);gap:8px;font-size:14px}
+.mu{color:var(--mu);font-size:13px}.big{font-size:28px;font-weight:800}
+.tag{padding:2px 8px;border-radius:99px;color:#fff;font-size:12px}
+.sem{display:flex;gap:10px;justify-content:center;margin:8px 0}.sem i{width:44px;height:44px;border-radius:50%;background:var(--bd);opacity:.35}.sem i.on{opacity:1;box-shadow:0 0 14px currentColor}
+</style></head><body>
+<header>🍲 Caldos · Control del negocio</header><main id="m"></main>
+<nav id="nv"></nav>
+<script>
+const $=s=>document.querySelector(s),Q=n=>'Q'+(+n).toFixed(2),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0'),dk=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+let db={ing:[],rec:[],sales:[],cfg:{fijo:0,email:''}};
+try{const s=localStorage.getItem('caldos');if(s)db=JSON.parse(s);else seed()}catch(e){seed()}
+function seed(){db.ing=[{id:1,n:'Pescado',u:'lb',q:10,c:20,v:''},{id:2,n:'Camarón',u:'lb',q:8,c:45,v:''},{id:3,n:'Verduras',u:'lb',q:15,c:5,v:''},{id:4,n:'Limón',u:'unidad',q:50,c:0.5,v:''}];
+db.rec=[{id:1,n:'Caldo pequeño',p:35,items:[{i:1,q:.3},{i:3,q:.3},{i:4,q:1}]},{id:2,n:'Caldo grande',p:50,items:[{i:1,q:.4},{i:2,q:.25},{i:3,q:.4},{i:4,q:2}]}]}
+const save=()=>{try{localStorage.setItem('caldos',JSON.stringify(db))}catch(e){}};
+const nid=a=>a.reduce((m,x)=>Math.max(m,x.id),0)+1;
+const rc=r=>r.items.reduce((s,it)=>{const g=db.ing.find(x=>x.id==it.i);return s+(g?g.c*it.q:0)},0);
+let tab='v',draft=[],per='d',msg='';
+const T={v:'💵 Venta',i:'📦 Inventario',r:'📖 Recetas',p:'📊 Reporte'};
+function nav(){$('#nv').innerHTML=Object.keys(T).map(k=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';msg='';go()">${T[k]}</button>`).join('')}
+function go(){nav();$('#m').innerHTML={v:vV,i:vI,r:vR,p:vP}[tab]()}
+const val=id=>$('#'+id).value;
+/* VENTA */
+function vV(){const t=dk(),hoy=db.sales.filter(s=>s.d==t);
+return `<div class="c"><h3>Nueva venta</h3><select id="vr" onchange="calc()">${db.rec.map(r=>`<option value="${r.id}">${esc(r.n)} – ${Q(r.p)}</option>`).join('')}</select>
+<div class="r"><input id="vq" type="number" min="1" value="1" oninput="calc()" placeholder="Unidades"><input id="vp" type="number" step="0.01" oninput="calc()" placeholder="Paga con Q"></div>
+<div class="r"><div>Total<div class="big" id="vt">Q0.00</div></div><div>Vuelto<div class="big" id="vc">Q0.00</div></div></div>
+<button onclick="sell()">Cobrar</button><div class="mu" id="vm">${msg}</div></div>
+<div class="c"><h3>Ventas de hoy: ${Q(hoy.reduce((s,x)=>s+x.tot,0))}</h3>${hoy.slice().reverse().map(s=>`<div class="li"><span>${s.h} · ${s.qty}× ${esc(s.n)}<br><span class="mu">Pagó ${Q(s.pay)} · Vuelto ${Q(s.chg)}</span></span><b>${Q(s.tot)}</b></div>`).join('')||'<div class="mu">Sin ventas aún</div>'}</div>`}
+function calc(){const r=db.rec.find(x=>x.id==val('vr'));if(!r)return;const tot=r.p*(+val('vq')||0),p=+val('vp')||0;$('#vt').textContent=Q(tot);$('#vc').textContent=Q(Math.max(0,p-tot))}
+function sell(){const r=db.rec.find(x=>x.id==val('vr')),q=+val('vq'),p=+val('vp');if(!r||q<1){msg='Elige producto y unidades';return go()}
+const tot=r.p*q;if(p<tot){msg='⚠️ El pago es menor al total';return go()}
+for(const it of r.items){const g=db.ing.find(x=>x.id==it.i);if(g&&g.q<it.q*q){msg='⚠️ Falta inventario de '+g.n;return go()}}
+r.items.forEach(it=>{const g=db.ing.find(x=>x.id==it.i);if(g)g.q=+(g.q-it.q*q).toFixed(3)});
+const n=new Date();db.sales.push({d:dk(n),h:pad(n.getHours())+':'+pad(n.getMinutes()),r:r.id,n:r.n,qty:q,tot,cost:rc(r)*q,pay:p,chg:p-tot});save();msg='✅ Venta registrada. Vuelto: '+Q(p-tot);go()}
+/* INVENTARIO */
+function dias(v){return v?Math.ceil((new Date(v+'T00:00')-new Date(dk()+'T00:00'))/864e5):null}
+function vI(){return `<div class="c"><h3>Ingresar producto</h3><input id="in" placeholder="Nombre (ej. Pescado)"><div class="r"><input id="iu" placeholder="Unidad (lb, unidad)"><input id="iq" type="number" step="any" placeholder="Cantidad"></div>
+<div class="r"><input id="ic" type="number" step="any" placeholder="Costo por unidad Q"><input id="iv" type="date"></div><button onclick="addI()">Guardar</button><div class="mu">${msg}</div></div>
+<div class="c"><h3>Existencias</h3>${db.ing.map(g=>{const d=dias(g.v),col=d==null?'':d<0?'var(--r)':d<=3?'var(--y)':'var(--g)';return `<div class="li"><span><b>${esc(g.n)}</b> · ${g.q} ${esc(g.u)} · ${Q(g.c)}/${esc(g.u)}<br>${d==null?'':`<span class="tag" style="background:${col}">${d<0?'Vencido':d==0?'Vence hoy':'Vence en '+d+' d'}</span>`}</span><button class="s" onclick="delI(${g.id})">✕</button></div>`}).join('')||'<div class="mu">Vacío</div>'}</div>`}
+function addI(){const n=val('in').trim(),q=+val('iq');if(!n||!q){msg='Falta nombre o cantidad';return go()}
+const e=db.ing.find(x=>x.n.toLowerCase()==n.toLowerCase());if(e){e.q+=q;if(val('ic'))e.c=+val('ic');if(val('iv'))e.v=val('iv')}else db.ing.push({id:nid(db.ing),n,u:val('iu')||'unidad',q,c:+val('ic')||0,v:val('iv')});save();msg='✅ Guardado';go()}
+function delI(id){db.ing=db.ing.filter(x=>x.id!=id);save();go()}
+/* RECETAS */
+function vR(){return `<div class="c"><h3>Nueva receta</h3><input id="rn" placeholder="Nombre del caldo"><input id="rp" type="number" step="any" placeholder="Precio de venta Q">
+<div class="r"><select id="ri">${db.ing.map(g=>`<option value="${g.id}">${esc(g.n)} (${esc(g.u)})</option>`).join('')}</select><input id="rq" type="number" step="any" placeholder="Cant."></div>
+<button class="s" style="width:100%" onclick="addD()">+ Agregar ingrediente</button>
+<div class="mu">${draft.map(d=>{const g=db.ing.find(x=>x.id==d.i);return esc(g.n)+' '+d.q+' '+esc(g.u)}).join(' · ')}</div><button onclick="saveR()">Guardar receta</button><div class="mu">${msg}</div></div>
+${db.rec.map(r=>{const c=rc(r),u=r.p-c,m=r.p?u/r.p*100:0;return `<div class="c"><div class="li" style="border:0"><b>${esc(r.n)}</b><button class="s" onclick="delR(${r.id})">✕</button></div>
+<div class="mu">${r.items.map(it=>{const g=db.ing.find(x=>x.id==it.i);return g?esc(g.n)+' '+it.q+' '+esc(g.u):''}).join(' · ')}</div>
+<div class="r" style="margin-top:6px"><div>Costo<br><b>${Q(c)}</b></div><div>Precio<br><b>${Q(r.p)}</b></div><div>Ganancia<br><b>${Q(u)}</b></div><div>Margen<br><b style="color:${m>=40?'var(--g)':m>=20?'var(--y)':'var(--r)'}">${m.toFixed(0)}%</b></div></div></div>`}).join('')}`}
+function addD(){const q=+val('rq');if(!q||!db.ing.length)return;draft.push({i:+val('ri'),q});const a=val('rn'),b=val('rp');go();$('#rn').value=a;$('#rp').value=b}
+function saveR(){const n=val('rn').trim(),p=+val('rp');if(!n||!p||!draft.length){msg='Falta nombre, precio o ingredientes';return go()}db.rec.push({id:nid(db.rec),n,p,items:draft});draft=[];save();msg='✅ Receta guardada';go()}
+function delR(id){db.rec=db.rec.filter(x=>x.id!=id);save();go()}
+/* REPORTE */
+function stats(){const n=new Date(),k=dk(n),pre=per=='d'?k:per=='m'?k.slice(0,7):k.slice(0,4);
+const s=db.sales.filter(x=>x.d.startsWith(pre)),v=s.reduce((a,x)=>a+x.tot,0),c=s.reduce((a,x)=>a+x.cost,0);
+const days=per=='d'?1:per=='m'?n.getDate():Math.ceil((n-new Date(n.getFullYear(),0,0))/864e5),f=db.cfg.fijo*days,u=v-c-f,m=v?u/v*100:0;
+const by={};s.forEach(x=>{by[x.n]=by[x.n]||{q:0,t:0};by[x.n].q+=x.qty;by[x.n].t+=x.tot});return{s,v,c,f,u,m,by,pre}}
+function vP(){const a=stats(),st=!a.v?-1:a.m>=25?0:a.m>=10?1:2,tx=['Rentable ✅','Rentabilidad baja ⚠️','No rentable ❌'][st]||'Sin ventas';
+return `<div class="r" style="margin-bottom:8px">${[['d','Hoy'],['m','Mes'],['a','Año']].map(([k,l])=>`<button class="${per==k?'':'s'}" onclick="per='${k}';go()">${l}</button>`).join('')}</div>
+<div class="c"><div class="sem"><i class="${st==2?'on':''}" style="background:var(--r);color:var(--r)"></i><i class="${st==1?'on':''}" style="background:var(--y);color:var(--y)"></i><i class="${st==0?'on':''}" style="background:var(--g);color:var(--g)"></i></div>
+<div style="text-align:center"><b>${tx}</b><div class="mu">Verde ≥25% · Amarillo 10–25% · Rojo &lt;10% de utilidad</div></div></div>
+<div class="c"><div class="li"><span>Ventas</span><b>${Q(a.v)}</b></div><div class="li"><span>Costo de recetas</span><b>${Q(a.c)}</b></div><div class="li"><span>Gastos fijos</span><b>${Q(a.f)}</b></div><div class="li"><span>Utilidad</span><b>${Q(a.u)} (${a.m.toFixed(0)}%)</b></div>
+<h3 style="margin-top:10px">Por producto</h3>${Object.entries(a.by).map(([n,x])=>`<div class="li"><span>${esc(n)} × ${x.q}</span><b>${Q(x.t)}</b></div>`).join('')||'<div class="mu">Sin datos</div>'}</div>
+<div class="c"><h3>Ajustes y correo</h3><input id="cf" type="number" step="any" placeholder="Gastos fijos por día Q (gas, local…)" value="${db.cfg.fijo||''}"><input id="ce" type="email" placeholder="Correo destino" value="${esc(db.cfg.email)}">
+<button onclick="cfg()">Guardar ajustes</button><button onclick="mail()" style="margin-top:6px">✉️ Enviar reporte del día por correo</button></div>`}
+function cfg(){db.cfg.fijo=+val('cf')||0;db.cfg.email=val('ce').trim();save();go()}
+function mail(){cfg();const d=per;per='d';const a=stats();per=d;const k=dk();
+const body=`REPORTE DEL ${k}\nVentas: ${Q(a.v)}\nCosto: ${Q(a.c)}\nGastos fijos: ${Q(a.f)}\nUtilidad: ${Q(a.u)} (${a.m.toFixed(0)}%)\n\nVENTAS\n`+a.s.map(x=>`${x.h} ${x.qty}x ${x.n} = ${Q(x.tot)} (pagó ${Q(x.pay)}, vuelto ${Q(x.chg)})`).join('\n')+`\n\nINVENTARIO\n`+db.ing.map(g=>{const dd=dias(g.v);return `${g.n}: ${g.q} ${g.u}${dd==null?'':' · vence '+g.v+(dd<0?' (VENCIDO)':'')}`}).join('\n');
+location.href='mailto:'+encodeURIComponent(db.cfg.email)+'?subject='+encodeURIComponent('Reporte caldos '+k)+'&body='+encodeURIComponent(body)}
+go()
+</script></body></html>
